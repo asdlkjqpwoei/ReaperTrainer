@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- IntelliSense locks SDK projections. Keep them, but invalidate generation outputs. -->
+  <Target Name="CppWinRTClean">
+    <ItemGroup>
+      <_FilesToDelete Remove="@(_FilesToDelete)" />
+      <_FilesToDelete Include="$(GeneratedFilesDir)**"
+                      Exclude="$(GeneratedFilesDir)winrt\**" />
+      <_FilesToDelete Include="$(GeneratedFilesDir)winrt\$(RootNamespace).h;$(GeneratedFilesDir)winrt\$(RootNamespace).*.h;$(GeneratedFilesDir)winrt\impl\$(RootNamespace).*.h"
+                      Condition="'$(RootNamespace)' != ''" />
+      <_FilesToDelete Include="$(CppWinRTMergedDir)**;$(CppWinRTUnmergedDir)**" />
+      <_FilesToDelete Include="$(CppWinRTProjectWinMD)"
+                      Condition="'$(CppWinRTGenerateWindowsMetadata)' == 'true'" />
+      <_FilesToDelete Include="$(CppWinRTPlatformProjectionResponseFile);$(CppWinRTReferenceProjectionResponseFile);$(CppWinRTComponentProjectionResponseFile)" />
+    </ItemGroup>
+    <Delete Files="@(_FilesToDelete)" />
+  </Target>
   <!-- Keep project paths relative: mdmerge cannot reliably open Unicode paths from response files. -->
   <Target Name="CppWinRTMergeProjectWinMDInputs"
           DependsOnTargets="Midl;GetCppWinRTMdMergeInputs;_CppWinRTGenerateMergeProjectWinMDDependencyCache;$(CppWinRTMergeProjectWinMDInputsDependsOn)"
@@ -38,17 +53,6 @@
     <Error Condition="'@(CppWinRTMdMergeInputs)' != '' And '@(_MdMergedOutput)' == ''"
            Text="Metadata merging produced no WinMD output; refusing to reuse missing build artifacts." />
     <OnError ExecuteTargets="_CppWinRTCleanMdMergeOutputs" />
-  </Target>
-  <Target Name="BuildTrainerRuntimeLibrary"
-          AfterTargets="ClCompile"
-          Inputs="@(ReaperTrainerRuntimeObject);$(MSBuildProjectFullPath);$(MSBuildThisFileFullPath)"
-          Outputs="$(IntDir)ReaperTrainerRuntime.lib">
-    <Lib Sources="@(ReaperTrainerRuntimeObject)"
-         OutputFile="$(IntDir)ReaperTrainerRuntime.lib"
-         ToolPath="$(VCToolsInstallDir)bin\Hostx64\x64\" />
-    <ItemGroup>
-      <FileWrites Include="$(IntDir)ReaperTrainerRuntime.lib" />
-    </ItemGroup>
   </Target>
   <!-- CMake's native target compiles generated metadata in the normal C++ pass. -->
   <Target Name="CompileTrainerXamlMetadata"

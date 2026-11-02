@@ -2,9 +2,8 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <IntDir>$([MSBuild]::NormalizeDirectory(&quot;$(MSBuildProjectDirectory)&quot;, &quot;$(IntDir)&quot;))</IntDir>
-    <ApplicationManifest>$(ReaperTrainerSourceDirectory)app.manifest</ApplicationManifest>
-    <GeneratedFilesDir>$(IntDir)</GeneratedFilesDir>
-    <XamlGeneratedOutputPath>$(IntDir)</XamlGeneratedOutputPath>
+    <GeneratedFilesDir>$(IntDir)GeneratedFiles\</GeneratedFilesDir>
+    <XamlGeneratedOutputPath>$(GeneratedFilesDir)</XamlGeneratedOutputPath>
     <MarkupCompilePass1DependsOn>ResolveAssemblyReferences;AddXamlCompilerReferences;$(MarkupCompilePass1DependsOn)</MarkupCompilePass1DependsOn>
     <MarkupCompilePass2DependsOn>ResolveAssemblyReferences;AddXamlCompilerReferences;$(MarkupCompilePass2DependsOn)</MarkupCompilePass2DependsOn>
     <GetCppWinRTPlatformWinMDReferencesDependsOn>AddXamlCompilerReferences;$(GetCppWinRTPlatformWinMDReferencesDependsOn)</GetCppWinRTPlatformWinMDReferencesDependsOn>
@@ -13,7 +12,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <!-- C++/WinRT reads this name even when CMake disables precompiled headers. -->
       <PrecompiledHeaderFile />
     </ClCompile>
     <Midl>
@@ -21,7 +20,4 @@
       <OutputDirectory />
     </Midl>
   </ItemDefinitionGroup>
-  <ItemGroup>
-    <ReaperTrainerRuntimeObject Include="$(IntDir)ProcessMemory.obj;$(IntDir)ReaperGameSession.obj;$(IntDir)TrainerConfig.obj" />
-  </ItemGroup>
 </Project>

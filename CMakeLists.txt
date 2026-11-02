@@ -33,13 +33,21 @@ set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}\\bin\\$<CONFIG>")
 add_compile_definitions(UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 add_compile_options(/W4 /sdl /permissive- /utf-8)
 
-set(reaperTrainerRuntimeSources
+add_library(ReaperTrainerRuntime STATIC
   "src\\ProcessMemory.cpp"
   "src\\ReaperGameSession.cpp"
   "src\\TrainerConfig.cpp"
+  "include\\ReaperTrainer\\ProcessMemory.h"
+  "include\\ReaperTrainer\\ReaperGameSession.h"
+  "include\\ReaperTrainer\\TrainerConfig.h"
 )
+target_include_directories(ReaperTrainerRuntime PUBLIC
+  "${CMAKE_CURRENT_SOURCE_DIR}\\include"
+)
+target_link_libraries(ReaperTrainerRuntime PUBLIC bcrypt ole32 shell32)
+
 set(reaperTrainerGeneratedDirectory
-  "${CMAKE_CURRENT_BINARY_DIR}\\ReaperTrainer.dir\\$<CONFIG>"
+  "${CMAKE_CURRENT_BINARY_DIR}\\ReaperTrainer.dir\\$<CONFIG>\\GeneratedFiles"
 )
 set(reaperTrainerGeneratedSources
   "${reaperTrainerGeneratedDirectory}\\XamlTypeInfo.Impl.g.cpp"
@@ -48,12 +56,8 @@ set(reaperTrainerGeneratedSources
 )
 
 add_executable(ReaperTrainer WIN32
-  ${reaperTrainerRuntimeSources}
   ${reaperTrainerGeneratedSources}
   "src\\main.cpp"
-  "include\\ReaperTrainer\\ProcessMemory.h"
-  "include\\ReaperTrainer\\ReaperGameSession.h"
-  "include\\ReaperTrainer\\TrainerConfig.h"
   App.idl
   App.xaml
   App.xaml.h
@@ -68,15 +72,12 @@ add_executable(ReaperTrainer WIN32
 
 foreach(configuration IN LISTS CMAKE_CONFIGURATION_TYPES)
   set_source_files_properties(
-    "${CMAKE_CURRENT_BINARY_DIR}\\ReaperTrainer.dir\\${configuration}\\XamlTypeInfo.Impl.g.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}\\ReaperTrainer.dir\\${configuration}\\XamlTypeInfo.g.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}\\ReaperTrainer.dir\\${configuration}\\module.g.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}\\ReaperTrainer.dir\\${configuration}\\GeneratedFiles\\XamlTypeInfo.Impl.g.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}\\ReaperTrainer.dir\\${configuration}\\GeneratedFiles\\XamlTypeInfo.g.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}\\ReaperTrainer.dir\\${configuration}\\GeneratedFiles\\module.g.cpp"
     PROPERTIES GENERATED TRUE
   )
 endforeach()
-set_source_files_properties(${reaperTrainerRuntimeSources} PROPERTIES
-  VS_SETTINGS "ObjectFileName=$(IntDir)%(Filename).obj"
-)
 set_source_files_properties(App.xaml PROPERTIES
   VS_TOOL_OVERRIDE ApplicationDefinition
   VS_SETTINGS "Generator=MSBuild:Compile;SubType=Designer;Link=App.xaml"
@@ -84,21 +85,20 @@ set_source_files_properties(App.xaml PROPERTIES
 
 target_include_directories(ReaperTrainer PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}"
-  "${CMAKE_CURRENT_SOURCE_DIR}\\include"
   "${CMAKE_CURRENT_SOURCE_DIR}\\src"
   "${reaperTrainerGeneratedDirectory}"
 )
 target_compile_definitions(ReaperTrainer PRIVATE DISABLE_XAML_GENERATED_MAIN)
 target_compile_options(ReaperTrainer PRIVATE /FIunknwn.h)
 target_link_libraries(ReaperTrainer PRIVATE
-  bcrypt windowsapp
+  ReaperTrainerRuntime windowsapp
   "$(_FoundationLibFolder)\\Microsoft.WindowsAppRuntime.Bootstrap.lib"
 )
 
 file(TO_NATIVE_PATH "${CMAKE_CURRENT_SOURCE_DIR}" reaperTrainerSourceDirectory)
 set_target_properties(ReaperTrainer PROPERTIES
   VS_GLOBAL_ROOTNAMESPACE ReaperTrainer
-  VS_GLOBAL_ReaperTrainerSourceDirectory "${reaperTrainerSourceDirectory}\\"
+  VS_GLOBAL_ApplicationManifest "${reaperTrainerSourceDirectory}\\app.manifest"
   VS_GLOBAL_UseWinUI true
   VS_GLOBAL_CppWinRTPackage true
   VS_GLOBAL_CppWinRTGenerateWindowsMetadata true
@@ -123,20 +123,21 @@ add_custom_command(TARGET ReaperTrainer POST_BUILD
 
 if(BUILD_TESTING)
   add_executable(ReaperTrainerTests "test\\ReaperTrainerTests.cpp")
-  target_include_directories(ReaperTrainerTests PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}\\include"
-  )
-  target_link_libraries(ReaperTrainerTests PRIVATE
-    "${reaperTrainerGeneratedDirectory}\\ReaperTrainerRuntime.lib"
-    bcrypt ole32 shell32
-  )
+  target_link_libraries(ReaperTrainerTests PRIVATE ReaperTrainerRuntime)
   add_dependencies(ReaperTrainerTests ReaperTrainer)
   add_test(
     NAME ReaperTrainerTests
     COMMAND "$<TARGET_FILE:ReaperTrainerTests>"
       "${CMAKE_CURRENT_SOURCE_DIR}\\config\\trainer.yaml"
   )
-  set_tests_properties(ReaperTrainerTests PROPERTIES
+  add_test(
+    NAME ReaperTrainerBuildCleanupTests
+    COMMAND "$<TARGET_FILE:ReaperTrainerTests>" --build-cleanup
+      "${CMAKE_VS_MSBUILD_COMMAND}"
+      "${CMAKE_CURRENT_BINARY_DIR}\\ReaperTrainer.vcxproj"
+      "$<CONFIG>"
+  )
+  set_tests_properties(ReaperTrainerTests ReaperTrainerBuildCleanupTests PROPERTIES
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
   )
 endif()
