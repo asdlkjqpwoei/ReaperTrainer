@@ -20,7 +20,7 @@ list(APPEND CMAKE_VS_GLOBALS
 )
 
 project(ReaperTrainer LANGUAGES CXX)
-include(CTest)
+option(BUILD_TESTING "Build ReaperTrainer tests." ON)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -32,19 +32,6 @@ set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}\\bin\\$<CONFIG>")
 
 add_compile_definitions(UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 add_compile_options(/W4 /sdl /permissive- /utf-8)
-
-add_library(ReaperTrainerRuntime STATIC
-  "src\\ProcessMemory.cpp"
-  "src\\ReaperGameSession.cpp"
-  "src\\TrainerConfig.cpp"
-  "include\\ReaperTrainer\\ProcessMemory.h"
-  "include\\ReaperTrainer\\ReaperGameSession.h"
-  "include\\ReaperTrainer\\TrainerConfig.h"
-)
-target_include_directories(ReaperTrainerRuntime PUBLIC
-  "${CMAKE_CURRENT_SOURCE_DIR}\\include"
-)
-target_link_libraries(ReaperTrainerRuntime PUBLIC bcrypt ole32 shell32)
 
 set(reaperTrainerGeneratedDirectory
   "${CMAKE_CURRENT_BINARY_DIR}\\ReaperTrainer.dir\\$<CONFIG>\\GeneratedFiles"
@@ -58,6 +45,12 @@ set(reaperTrainerGeneratedSources
 add_executable(ReaperTrainer WIN32
   ${reaperTrainerGeneratedSources}
   "src\\main.cpp"
+  "src\\ProcessMemory.cpp"
+  "src\\ReaperGameSession.cpp"
+  "src\\TrainerConfig.cpp"
+  "include\\ReaperTrainer\\ProcessMemory.h"
+  "include\\ReaperTrainer\\ReaperGameSession.h"
+  "include\\ReaperTrainer\\TrainerConfig.h"
   App.idl
   App.xaml
   App.xaml.h
@@ -85,13 +78,14 @@ set_source_files_properties(App.xaml PROPERTIES
 
 target_include_directories(ReaperTrainer PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_CURRENT_SOURCE_DIR}\\include"
   "${CMAKE_CURRENT_SOURCE_DIR}\\src"
   "${reaperTrainerGeneratedDirectory}"
 )
 target_compile_definitions(ReaperTrainer PRIVATE DISABLE_XAML_GENERATED_MAIN)
 target_compile_options(ReaperTrainer PRIVATE /FIunknwn.h)
 target_link_libraries(ReaperTrainer PRIVATE
-  ReaperTrainerRuntime windowsapp
+  bcrypt ole32 shell32 windowsapp
   "$(_FoundationLibFolder)\\Microsoft.WindowsAppRuntime.Bootstrap.lib"
 )
 
@@ -121,9 +115,35 @@ add_custom_command(TARGET ReaperTrainer POST_BUILD
   VERBATIM
 )
 
+set(reaperTrainerSolutionProjects "\"ReaperTrainer.vcxproj\"")
+
 if(BUILD_TESTING)
-  add_executable(ReaperTrainerTests "test\\ReaperTrainerTests.cpp")
-  target_link_libraries(ReaperTrainerTests PRIVATE ReaperTrainerRuntime)
+  # Register local tests without CTest's Continuous/Experimental/Nightly projects.
+  enable_testing()
+
+  # Reuse the application's compiled config implementation, keeping production
+  # compilation in ReaperTrainer without a separate runtime library project.
+  set_source_files_properties("src\\TrainerConfig.cpp" PROPERTIES
+    VS_SETTINGS "ObjectFileName=$(IntDir)TrainerConfig.obj"
+  )
+  set(reaperTrainerConfigObject
+    "${CMAKE_CURRENT_BINARY_DIR}/ReaperTrainer.dir/$<CONFIG>/TrainerConfig.obj"
+  )
+  foreach(configuration IN LISTS CMAKE_CONFIGURATION_TYPES)
+    set_source_files_properties(
+      "${CMAKE_CURRENT_BINARY_DIR}/ReaperTrainer.dir/${configuration}/TrainerConfig.obj"
+      PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE
+    )
+  endforeach()
+
+  add_executable(ReaperTrainerTests
+    "test\\ReaperTrainerTests.cpp"
+    "${reaperTrainerConfigObject}"
+  )
+  target_include_directories(ReaperTrainerTests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}\\include"
+  )
+  target_link_libraries(ReaperTrainerTests PRIVATE ole32)
   add_dependencies(ReaperTrainerTests ReaperTrainer)
   add_test(
     NAME ReaperTrainerTests
@@ -140,7 +160,22 @@ if(BUILD_TESTING)
   set_tests_properties(ReaperTrainerTests ReaperTrainerBuildCleanupTests PROPERTIES
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
   )
+
+  string(APPEND reaperTrainerSolutionProjects ",\n      \"ReaperTrainerTests.vcxproj\"")
 endif()
+
+# Keep CMake's build/regeneration helpers in the full solution while offering a
+# Visual Studio entry point that loads only the application and its tests.
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ReaperTrainer.slnf" CONTENT [[
+{
+  "solution": {
+    "path": "ReaperTrainer.slnx",
+    "projects": [
+      @reaperTrainerSolutionProjects@
+    ]
+  }
+}
+]] @ONLY)
 
 set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
   PROPERTY VS_STARTUP_PROJECT ReaperTrainer

@@ -151,7 +151,7 @@ namespace
         const std::array<std::filesystem::path, 8> preservedFiles{
             logPath,
             intermediateDirectory / L"cleanup-sentinel.obj",
-            intermediateDirectory / L"ReaperTrainerRuntime.lib",
+            intermediateDirectory / L"cleanup-sentinel.lib",
             intermediateDirectory / L"ReaperTrainer.tlog\\CL.write.1.tlog",
             generatedDirectory / L"winrt\\coroutine.h",
             projectionHeaders[0], projectionHeaders[1], projectionHeaders[2]
