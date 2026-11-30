@@ -98,6 +98,7 @@ set_target_properties(ReaperTrainer PROPERTIES
   VS_GLOBAL_CppWinRTGenerateWindowsMetadata true
   VS_GLOBAL_CppWinRTOptimized true
   VS_GLOBAL_CppWinRTRootNamespaceAutoMerge true
+  VS_GLOBAL_EnableNativePackageReferenceSupport true
   VS_GLOBAL_WindowsPackageType None
   VS_GLOBAL_AppxPackage false
   VS_GLOBAL_WindowsAppSDKSelfContained false

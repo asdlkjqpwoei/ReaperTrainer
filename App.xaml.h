@@ -4,22 +4,22 @@
 
 #include "App.g.h"
 
-namespace ReaperTrainerUI
-{
-    class TrainerWindow;
-}
+class TrainerWindow;
 
 namespace winrt::ReaperTrainer::implementation
 {
-    struct App : AppT<App>
+    class App : public AppT<App>
     {
+        public:
+        // Lifecycle
         App();
         ~App();
 
+        // WinUI lifecycle event
         void OnLaunched(Microsoft::UI::Xaml::LaunchActivatedEventArgs const& args);
 
-    private:
-        std::unique_ptr<ReaperTrainerUI::TrainerWindow> trainerWindow_;
+        private:
+        std::unique_ptr<::TrainerWindow> trainerWindow_;
     };
 }
 
